@@ -1,0 +1,34 @@
+extends ../layout
+
+block content
+  .playlist-view-container
+    .playlist-header
+      h1= playlist.name
+      p.creator By #{playlist.creator}
+      if playlist.description
+        p.description= playlist.description
+    
+    .playlist-songs
+      h2 Songs in this Playlist (#{playlist.songs.length})
+      if playlist.songs && playlist.songs.length > 0
+        .songs-table
+          each song in playlist.songs
+            .song-row
+              .song-details
+                h4= song.title
+                p.artist= song.artist
+                if song.album
+                  p.album Album: #{song.album}
+                  if song.audioUrl
+                    .song-player
+                      audio(controls, preload='none', src=song.audioUrl)
+              .song-meta
+                if song.duration
+                  span.duration= song.duration
+                span.genre= song.genre
+      else
+        p.no-songs This playlist is empty.
+    
+    .playlist-actions
+      a.btn-back(href='/playlists') Back to Playlists
+      a.btn-edit(href=`/playlists/edit/${playlist._id}`) Edit Playlist

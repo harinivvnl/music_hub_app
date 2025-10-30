@@ -1,0 +1,25 @@
+extends layout
+
+block content
+  h1 Festivals
+  p Find out about upcoming music festivals and Indian cultural events.
+  
+  .calendar-section
+    h2 Upcoming Events Calendar
+    .calendar
+      if festivals && festivals.length > 0
+        each festival in festivals
+          .event(class=festival.category === 'Indian Festival' ? 'indian-festival' : '')
+            .event-date
+              .day= festival.date.getDate()
+              .month= festival.date.toLocaleString('en-US', { month: 'short' }).toUpperCase()
+            .event-details
+              h3= festival.name
+              if festival.category
+                span.badge= festival.category
+              p.location Location: #{festival.location}
+              p.time Time: #{festival.time}
+              if festival.description
+                p.description= festival.description
+      else
+        p.no-events No festivals available at the moment.

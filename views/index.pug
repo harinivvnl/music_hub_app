@@ -1,0 +1,28 @@
+extends layout
+
+
+block content
+  if !user
+    .form-container
+      h1 Sign in to Music Hub
+      form(method='POST', action='/login')
+        .form-group
+          label(for='username') Username
+          input#username(type='text', name='username', required, value='admin')
+        .form-group
+          label(for='password') Password
+          input#password(type='password', name='password', required, value='admin123')
+        .form-actions
+          button.btn-submit(type='submit') Sign In
+      p(style='margin-top:1rem;color:#fff;') Demo credentials: admin / admin123
+  else
+    h1 Welcome back, #{user.username}!
+    .dashboard-links
+      ul
+        li: a(href='/songs') Manage Songs
+        li: a(href='/playlists') Manage Playlists
+        li: a(href='/news') Manage News
+        li: a(href='/festivals') Festivals & Analytics
+      p
+        a.btn-cancel(href='/logout') Logout
+

@@ -1,0 +1,51 @@
+extends ../layout
+
+block content
+  .form-container
+    h1 Edit Song
+    form(method='POST', action=`/songs/edit/${song._id}`)
+      .form-group
+        label(for='title') Song Title *
+        input#title(type='text', name='title', value=song.title, required)
+      
+      .form-group
+        label(for='artist') Artist *
+        input#artist(type='text', name='artist', value=song.artist, required)
+      
+      .form-group
+        label(for='album') Album
+        input#album(type='text', name='album', value=song.album)
+      
+      .form-group
+        label(for='genre') Genre *
+        select#genre(name='genre', required)
+          option(value='Pop', selected=song.genre==='Pop') Pop
+          option(value='Rock', selected=song.genre==='Rock') Rock
+          option(value='Hip Hop', selected=song.genre==='Hip Hop') Hip Hop
+          option(value='Jazz', selected=song.genre==='Jazz') Jazz
+          option(value='Classical', selected=song.genre==='Classical') Classical
+          option(value='Electronic', selected=song.genre==='Electronic') Electronic
+          option(value='Country', selected=song.genre==='Country') Country
+          option(value='Bollywood', selected=song.genre==='Bollywood') Bollywood
+          option(value='Indie', selected=song.genre==='Indie') Indie
+          option(value='Other', selected=song.genre==='Other') Other
+      
+      .form-group
+        label(for='duration') Duration
+        input#duration(type='text', name='duration', value=song.duration)
+      
+      .form-group
+        label(for='releaseYear') Release Year
+        input#releaseYear(type='number', name='releaseYear', value=song.releaseYear, min='1900', max='2025')
+      
+      .form-group
+        label(for='audioUrl') Audio URL
+        input#audioUrl(type='url', name='audioUrl', value=song.audioUrl)
+      
+      .form-group
+        label(for='imageUrl') Image URL
+        input#imageUrl(type='url', name='imageUrl', value=song.imageUrl)
+      
+      .form-actions
+        button.btn-submit(type='submit') Update Song
+        a.btn-cancel(href='/songs') Cancel

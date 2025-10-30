@@ -1,0 +1,52 @@
+extends ../layout
+
+block content
+  .form-container
+    h1 Add New Song
+    form(method='POST', action='/songs/add')
+      .form-group
+        label(for='title') Song Title *
+        input#title(type='text', name='title', required)
+      
+      .form-group
+        label(for='artist') Artist *
+        input#artist(type='text', name='artist', required)
+      
+      .form-group
+        label(for='album') Album
+        input#album(type='text', name='album')
+      
+      .form-group
+        label(for='genre') Genre *
+        select#genre(name='genre', required)
+          option(value='') Select Genre
+          option(value='Pop') Pop
+          option(value='Rock') Rock
+          option(value='Hip Hop') Hip Hop
+          option(value='Jazz') Jazz
+          option(value='Classical') Classical
+          option(value='Electronic') Electronic
+          option(value='Country') Country
+          option(value='Bollywood') Bollywood
+          option(value='Indie') Indie
+          option(value='Other') Other
+      
+      .form-group
+        label(for='duration') Duration (e.g., 3:45)
+        input#duration(type='text', name='duration', placeholder='3:45')
+      
+      .form-group
+        label(for='releaseYear') Release Year
+        input#releaseYear(type='number', name='releaseYear', min='1900', max='2025')
+      
+      .form-group
+        label(for='audioUrl') Audio URL
+        input#audioUrl(type='url', name='audioUrl', placeholder='https://...')
+      
+      .form-group
+        label(for='imageUrl') Image URL
+        input#imageUrl(type='url', name='imageUrl', placeholder='https://...')
+      
+      .form-actions
+        button.btn-submit(type='submit') Add Song
+        a.btn-cancel(href='/songs') Cancel

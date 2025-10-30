@@ -1,0 +1,44 @@
+extends ../layout
+
+block content
+  .form-container
+    h1 Edit Playlist
+    form(method='POST', action=`/playlists/edit/${playlist._id}`)
+      .form-group
+        label(for='name') Playlist Name *
+        input#name(type='text', name='name', value=playlist.name, required)
+      
+      .form-group
+        label(for='description') Description
+        textarea#description(name='description', rows='3')= playlist.description
+      
+      .form-group
+        label(for='creator') Creator
+        input#creator(type='text', name='creator', value=playlist.creator)
+      
+      .form-group
+        label(for='imageUrl') Playlist Cover Image URL
+        input#imageUrl(type='url', name='imageUrl', value=playlist.imageUrl)
+      
+      .form-group
+        label
+          input(type='checkbox', name='isPublic', checked=playlist.isPublic)
+          |  Make this playlist public
+      
+      .form-group
+        label Select Songs
+        if allSongs && allSongs.length > 0
+          .songs-checkbox-list
+            each song in allSongs
+              - var isChecked = playlist.songs.some(s => s._id.toString() === song._id.toString())
+              label.song-checkbox
+                input(type='checkbox', name='songs', value=song._id, checked=isChecked)
+                span.song-info
+                  strong= song.title
+                  |  - #{song.artist}
+        else
+          p.no-songs No songs available.
+      
+      .form-actions
+        button.btn-submit(type='submit') Update Playlist
+        a.btn-cancel(href='/playlists') Cancel

@@ -1,0 +1,30 @@
+extends ../layout
+
+block content
+  .form-container
+    h1 Edit Festival
+    form(method='POST', action=`/festivals/edit/${festival._id}`)
+      .form-group
+        label(for='name') Name *
+        input#name(type='text', name='name', value=festival.name, required)
+      .form-group
+        label(for='date') Date *
+        input#date(type='date', name='date', value=new Date(festival.date).toISOString().split('T')[0], required)
+      .form-group
+        label(for='location') Location *
+        input#location(type='text', name='location', value=festival.location, required)
+      .form-group
+        label(for='time') Time
+        input#time(type='text', name='time', value=festival.time)
+      .form-group
+        label(for='category') Category
+        select#category(name='category')
+          option(value='Indian Festival', selected=festival.category==='Indian Festival') Indian Festival
+          option(value='Music Festival', selected=festival.category==='Music Festival') Music Festival
+          option(value='Cultural Event', selected=festival.category==='Cultural Event') Cultural Event
+      .form-group
+        label(for='description') Description
+        textarea#description(name='description', rows='3')= festival.description
+      .form-actions
+        button.btn-submit(type='submit') Update Festival
+        a.btn-cancel(href='/festivals') Cancel

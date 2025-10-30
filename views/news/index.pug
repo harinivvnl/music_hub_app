@@ -1,0 +1,203 @@
+extends ../layout
+
+block content
+  .news-header
+    h1 News
+    a.btn-add(href='/news/add') + Add News Article
+  
+  .analytics-section
+    h2 📊 Real-Time News Analytics
+    .charts-grid
+      .chart-card
+        h3 News by Category
+        canvas#newsCategoryChart(width='400', height='250')
+      
+      .chart-card
+        h3 News Activity
+        canvas#newsActivityChart(width='400', height='250')
+      
+      .chart-card
+        h3 Latest Statistics
+        .news-stats
+          p.stat-item
+            strong Total News: 
+            span#totalNews 0
+          p.stat-item
+            strong Last 7 days: 
+            span#recent7 0
+          p.stat-item
+            strong Last 30 days: 
+            span#recent30 0
+          .latest-news
+            h4 Latest Article
+            p#latestNewsInfo Loading...
+  
+  .news-list
+    if news && news.length > 0
+      each article in news
+        .news-card
+          if article.imageUrl
+            .news-image
+              img(src=article.imageUrl, alt=article.title)
+          .news-content
+            span.news-category= article.category
+            h2= article.title
+            p.news-meta By #{article.author} | #{article.publishDate.toLocaleDateString()}
+            p.news-excerpt= article.content.substring(0, 200) + '...'
+            .news-actions
+              a.btn-edit(href=`/news/edit/${article._id}`) Edit
+              form(method='POST', action=`/news/delete/${article._id}`, style='display:inline')
+                button.btn-delete(type='submit', onclick="return confirm('Are you sure you want to delete this article?')") Delete
+    else
+      p.no-data No news articles available. Add some news to get started!
+
+  script(src='https://cdn.jsdelivr.net/npm/chart.js')
+  script(src='https://cdn.socket.io/4.8.1/socket.io.min.js')
+  script.
+    // Connect to WebSocket
+    const socket = io();
+    
+    // News Category Chart (Doughnut)
+    const categoryCtx = document.getElementById('newsCategoryChart').getContext('2d');
+    const categoryChart = new Chart(categoryCtx, {
+      type: 'doughnut',
+      data: {
+        labels: [],
+        datasets: [{
+          data: [],
+          backgroundColor: ['#ad1d28', '#3745c5', '#1699e1', '#ff9933', '#138808', '#ffd700', '#000080']
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: {
+          legend: { display: true, position: 'bottom' }
+        }
+      }
+    });
+    
+    // News Activity Chart (Bar)
+    const activityCtx = document.getElementById('newsActivityChart').getContext('2d');
+    const activityChart = new Chart(activityCtx, {
+      type: 'bar',
+      data: {
+        labels: ['Last 7 Days', 'Last 30 Days', 'Total'],
+        datasets: [{
+          label: 'News Articles',
+          data: [0, 0, 0],
+          backgroundColor: ['#ad1d28', '#3745c5', '#1699e1']
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        scales: {
+          y: { beginAtZero: true }
+        }
+      }
+    });
+    
+    // Listen for news stats
+    socket.on('news-stats', (data) => {
+      console.log('News stats received:', data);
+      
+      // Update category chart
+      const labels = Object.keys(data.categoryCounts || {});
+      const values = labels.map(k => data.categoryCounts[k]);
+      categoryChart.data.labels = labels;
+      categoryChart.data.datasets[0].data = values;
+      categoryChart.update();
+      
+      // Update statistics
+      document.getElementById('totalNews').textContent = data.totalNews || 0;
+      document.getElementById('recent7').textContent = data.recent7 || 0;
+      document.getElementById('recent30').textContent = data.recent30 || 0;
+      
+      // Update activity chart
+      activityChart.data.datasets[0].data = [
+        data.recent7 || 0, 
+        data.recent30 || 0, 
+        data.totalNews || 0
+      ];
+      activityChart.update();
+      
+      // Update latest news
+      const latestNewsInfo = document.getElementById('latestNewsInfo');
+      if (data.latestNews) {
+        const date = new Date(data.latestNews.publishDate).toLocaleDateString('en-US', { 
+          year: 'numeric', 
+          month: 'long', 
+          day: 'numeric' 
+        });
+        latestNewsInfo.innerHTML = `
+          <strong>${data.latestNews.title}</strong><br>
+          📂 ${data.latestNews.category || 'Uncategorized'}<br>
+          ✍️ ${data.latestNews.author}<br>
+          📅 ${date}
+        `;
+      } else {
+        latestNewsInfo.textContent = 'No articles yet';
+      }
+    });
+    
+    socket.on('connect', () => {
+      console.log('Connected to WebSocket server');
+    });
+
+  style.
+    .analytics-section {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 15px;
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+    }
+    .analytics-section h2 {
+      color: #ffd700;
+      margin-top: 0;
+      margin-bottom: 1.5rem;
+      text-align: center;
+    }
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .chart-card {
+      background: white;
+      border-radius: 10px;
+      padding: 1rem;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    }
+    .chart-card h3 {
+      color: #ad1d28;
+      margin-top: 0;
+      margin-bottom: 0.75rem;
+      font-size: 1.1rem;
+      border-bottom: 2px solid #ad1d28;
+      padding-bottom: 0.5rem;
+    }
+    .news-stats {
+      color: #333;
+      font-size: 1rem;
+    }
+    .stat-item {
+      margin: 0.5rem 0;
+    }
+    .latest-news {
+      margin-top: 1rem;
+      padding: 0.75rem;
+      background: #f7f7fb;
+      border-left: 4px solid #ad1d28;
+      border-radius: 5px;
+    }
+    .latest-news h4 {
+      margin-top: 0;
+      color: #ad1d28;
+      font-size: 1rem;
+    }
+    #latestNewsInfo {
+      line-height: 1.5;
+      font-size: 0.9rem;
+    }

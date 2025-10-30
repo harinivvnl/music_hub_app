@@ -1,0 +1,22 @@
+views/layout.pug
+doctype html
+html
+  head
+    title= title
+    link(rel='stylesheet', href='/stylesheets/style.css')
+    meta(name="viewport", content="width=device-width, initial-scale=1.0")
+  body
+    nav
+      ul
+        li: a(href='/') Home
+        if user
+          li: a(href='/songs') Songs
+          li: a(href='/playlists') Playlists
+          li: a(href='/news') News
+          li: a(href='/festivals') Festivals
+          li: a(href='/logout') Logout
+        else
+          li: a(href='/login') Login
+        // ...existing code...
+    .container
+      block content

@@ -1,0 +1,38 @@
+extends ../layout
+
+block content
+  .form-container
+    h1 Add News Article
+    form(method='POST', action='/news/add')
+      .form-group
+        label(for='title') Title *
+        input#title(type='text', name='title', required)
+      
+      .form-group
+        label(for='content') Content *
+        textarea#content(name='content', rows='10', required)
+      
+      .form-group
+        label(for='author') Author *
+        input#author(type='text', name='author', required)
+      
+      .form-group
+        label(for='category') Category *
+        select#category(name='category', required)
+          option(value='Breaking News') Breaking News
+          option(value='Artist Update') Artist Update
+          option(value='Album Release') Album Release
+          option(value='Concert') Concert
+          option(value='Industry News', selected) Industry News
+      
+      .form-group
+        label(for='imageUrl') Image URL
+        input#imageUrl(type='url', name='imageUrl', placeholder='https://...')
+      
+      .form-group
+        label(for='publishDate') Publish Date
+        input#publishDate(type='date', name='publishDate')
+      
+      .form-actions
+        button.btn-submit(type='submit') Publish Article
+        a.btn-cancel(href='/news') Cancel

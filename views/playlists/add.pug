@@ -1,0 +1,43 @@
+extends ../layout
+
+block content
+  .form-container
+    h1 Create New Playlist
+    form(method='POST', action='/playlists/add')
+      .form-group
+        label(for='name') Playlist Name *
+        input#name(type='text', name='name', required)
+      
+      .form-group
+        label(for='description') Description
+        textarea#description(name='description', rows='3')
+      
+      .form-group
+        label(for='creator') Creator
+        input#creator(type='text', name='creator', value='Admin')
+      
+      .form-group
+        label(for='imageUrl') Playlist Cover Image URL
+        input#imageUrl(type='url', name='imageUrl', placeholder='https://...')
+      
+      .form-group
+        label
+          input(type='checkbox', name='isPublic', checked)
+          |  Make this playlist public
+      
+      .form-group
+        label Select Songs
+        if songs && songs.length > 0
+          .songs-checkbox-list
+            each song in songs
+              label.song-checkbox
+                input(type='checkbox', name='songs', value=song._id)
+                span.song-info
+                  strong= song.title
+                  |  - #{song.artist}
+        else
+          p.no-songs No songs available. Add some songs first!
+      
+      .form-actions
+        button.btn-submit(type='submit') Create Playlist
+        a.btn-cancel(href='/playlists') Cancel

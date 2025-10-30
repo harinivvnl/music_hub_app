@@ -1,0 +1,38 @@
+extends ../layout
+
+block content
+  .form-container
+    h1 Edit News Article
+    form(method='POST', action=`/news/edit/${news._id}`)
+      .form-group
+        label(for='title') Title *
+        input#title(type='text', name='title', value=news.title, required)
+      
+      .form-group
+        label(for='content') Content *
+        textarea#content(name='content', rows='10', required)= news.content
+      
+      .form-group
+        label(for='author') Author *
+        input#author(type='text', name='author', value=news.author, required)
+      
+      .form-group
+        label(for='category') Category *
+        select#category(name='category', required)
+          option(value='Breaking News', selected=news.category==='Breaking News') Breaking News
+          option(value='Artist Update', selected=news.category==='Artist Update') Artist Update
+          option(value='Album Release', selected=news.category==='Album Release') Album Release
+          option(value='Concert', selected=news.category==='Concert') Concert
+          option(value='Industry News', selected=news.category==='Industry News') Industry News
+      
+      .form-group
+        label(for='imageUrl') Image URL
+        input#imageUrl(type='url', name='imageUrl', value=news.imageUrl)
+      
+      .form-group
+        label(for='publishDate') Publish Date
+        input#publishDate(type='date', name='publishDate', value=news.publishDate.toISOString().split('T')[0])
+      
+      .form-actions
+        button.btn-submit(type='submit') Update Article
+        a.btn-cancel(href='/news') Cancel

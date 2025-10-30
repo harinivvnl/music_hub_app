@@ -1,0 +1,222 @@
+#!/usr/bin/env node
+
+/**
+ * Module dependencies.
+ */
+
+var app = require('../app');
+var debug = require('debug')('music-hub-app:server');
+var http = require('http');
+var { Server } = require('socket.io');
+var Festival = require('../models/festival');
+var News = require('../models/news');
+
+/**
+ * Get port from environment and store in Express.
+ */
+
+var port = normalizePort(process.env.PORT || '3000');
+app.set('port', port);
+
+/**
+ * Create HTTP server.
+ */
+
+var server = http.createServer(app);
+
+/**
+ * Initialize Socket.io
+ */
+var io = new Server(server, {
+  cors: {
+    origin: '*',
+    methods: ['GET', 'POST']
+  }
+});
+
+// Real-time data broadcasting
+io.on('connection', (socket) => {
+  console.log('Client connected:', socket.id);
+  
+  // Emit sample real-time stats every 2 seconds
+  const interval = setInterval(() => {
+    const stats = {
+      songPlays: Math.floor(Math.random() * 100),
+      activeUsers: Math.floor(Math.random() * 50),
+      playlistCreated: Math.floor(Math.random() * 10),
+      newsViews: Math.floor(Math.random() * 200),
+      timestamp: new Date()
+    };
+    socket.emit('stats-update', stats);
+  }, 2000);
+
+  // Emit festival analytics every 5 seconds
+  const festivalInterval = setInterval(async () => {
+    try {
+      const now = new Date();
+      const in7 = new Date(now.getTime());
+      in7.setDate(in7.getDate() + 7);
+      const in30 = new Date(now.getTime());
+      in30.setDate(in30.getDate() + 30);
+
+      const [next7Days, next30Days, categoryAgg, nextFestival] = await Promise.all([
+        Festival.countDocuments({ date: { $gte: now, $lte: in7 } }),
+        Festival.countDocuments({ date: { $gte: now, $lte: in30 } }),
+        Festival.aggregate([
+          { $match: { date: { $gte: now } } },
+          { $group: { _id: '$category', count: { $sum: 1 } } },
+          { $sort: { count: -1 } }
+        ]),
+        Festival.findOne({ date: { $gte: now } }).sort({ date: 1 }).lean()
+      ]);
+
+      const categoryCounts = {};
+      for (const row of categoryAgg) {
+        categoryCounts[row._id || 'Uncategorized'] = row.count;
+      }
+
+      let daysLeft = null;
+      if (nextFestival) {
+        const ms = new Date(nextFestival.date).getTime() - now.getTime();
+        daysLeft = Math.ceil(ms / (1000 * 60 * 60 * 24));
+      }
+
+      socket.emit('festival-stats', {
+        next7Days,
+        next30Days,
+        categoryCounts,
+        nextFestival: nextFestival ? {
+          id: String(nextFestival._id),
+          name: nextFestival.name,
+          date: nextFestival.date,
+          location: nextFestival.location,
+          daysLeft
+        } : null,
+        timestamp: new Date()
+      });
+    } catch (e) {
+      console.error('festival-stats error:', e.message);
+    }
+  }, 5000);
+
+  // Emit news analytics every 5 seconds
+  const newsInterval = setInterval(async () => {
+    try {
+      const now = new Date();
+      const ago7 = new Date(now.getTime());
+      ago7.setDate(ago7.getDate() - 7);
+      const ago30 = new Date(now.getTime());
+      ago30.setDate(ago30.getDate() - 30);
+
+      const [totalNews, recent7, recent30, categoryAgg, latestNews] = await Promise.all([
+        News.countDocuments(),
+        News.countDocuments({ publishDate: { $gte: ago7 } }),
+        News.countDocuments({ publishDate: { $gte: ago30 } }),
+        News.aggregate([
+          { $group: { _id: '$category', count: { $sum: 1 } } },
+          { $sort: { count: -1 } }
+        ]),
+        News.findOne().sort({ publishDate: -1 }).lean()
+      ]);
+
+      const categoryCounts = {};
+      for (const row of categoryAgg) {
+        categoryCounts[row._id || 'Uncategorized'] = row.count;
+      }
+
+      socket.emit('news-stats', {
+        totalNews,
+        recent7,
+        recent30,
+        categoryCounts,
+        latestNews: latestNews ? {
+          id: String(latestNews._id),
+          title: latestNews.title,
+          category: latestNews.category,
+          author: latestNews.author,
+          publishDate: latestNews.publishDate
+        } : null,
+        timestamp: new Date()
+      });
+    } catch (e) {
+      console.error('news-stats error:', e.message);
+    }
+  }, 5000);
+
+  socket.on('disconnect', () => {
+    console.log('Client disconnected:', socket.id);
+    clearInterval(interval);
+    clearInterval(festivalInterval);
+    clearInterval(newsInterval);
+  });
+});
+
+app.set('io', io);
+
+/**
+ * Listen on provided port, on all network interfaces.
+ */
+
+server.listen(port);
+server.on('error', onError);
+server.on('listening', onListening);
+
+/**
+ * Normalize a port into a number, string, or false.
+ */
+
+function normalizePort(val) {
+  var port = parseInt(val, 10);
+
+  if (isNaN(port)) {
+    // named pipe
+    return val;
+  }
+
+  if (port >= 0) {
+    // port number
+    return port;
+  }
+
+  return false;
+}
+
+/**
+ * Event listener for HTTP server "error" event.
+ */
+
+function onError(error) {
+  if (error.syscall !== 'listen') {
+    throw error;
+  }
+
+  var bind = typeof port === 'string'
+    ? 'Pipe ' + port
+    : 'Port ' + port;
+
+  // handle specific listen errors with friendly messages
+  switch (error.code) {
+    case 'EACCES':
+      console.error(bind + ' requires elevated privileges');
+      process.exit(1);
+      break;
+    case 'EADDRINUSE':
+      console.error(bind + ' is already in use');
+      process.exit(1);
+      break;
+    default:
+      throw error;
+  }
+}
+
+/**
+ * Event listener for HTTP server "listening" event.
+ */
+
+function onListening() {
+  var addr = server.address();
+  var bind = typeof addr === 'string'
+    ? 'pipe ' + addr
+    : 'port ' + addr.port;
+  debug('Listening on ' + bind);
+}

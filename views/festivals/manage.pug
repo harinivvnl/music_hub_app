@@ -1,0 +1,227 @@
+extends ../layout
+
+block content
+  .festivals-header
+    h1 Festivals & Analytics
+    a.btn-add(href='/festivals/add') + Add Festival
+  
+  .analytics-section
+    h2 Real-Time Festival Analytics using websocket io
+    .charts-grid
+      .chart-card
+        h3 Festival Categories
+        canvas#festivalCategoryChart(width='400', height='250')
+      
+      .chart-card
+        h3 Upcoming Festivals Timeline
+        canvas#festivalTimelineChart(width='400', height='250')
+      
+      .chart-card
+        h3 Festival Statistics
+        .festival-stats
+          p.stat-item
+            strong Next 7 days: 
+            span#next7Days 0
+          p.stat-item
+            strong Next 30 days: 
+            span#next30Days 0
+          .next-festival
+            h4 Upcoming Festival
+            p#nextFestivalInfo Loading...
+  
+  .calendar-section
+    h2 All Festivals Calendar
+    if festivals && festivals.length > 0
+      .calendar
+        each festival in festivals
+          .event(class=festival.category === 'Indian Festival' ? 'indian-festival' : '')
+            .event-date
+              .day= new Date(festival.date).getDate()
+              .month= new Date(festival.date).toLocaleString('en-US', { month: 'short' }).toUpperCase()
+            .event-details
+              h3= festival.name
+              if festival.category
+                span.badge= festival.category
+              p.location Location: #{festival.location}
+              p.time Time: #{festival.time}
+              if festival.description
+                p.description= festival.description
+              .event-actions
+                a.btn-edit(href=`/festivals/edit/${festival._id}`) Edit
+                form(method='POST', action=`/festivals/delete/${festival._id}`, style='display:inline')
+                  button.btn-delete(type='submit', onclick="return confirm('Delete this festival?')") Delete
+    else
+      p.no-events No festivals available. Add one!
+
+  script(src='https://cdn.jsdelivr.net/npm/chart.js')
+  script(src='/socket.io/socket.io.js')
+  script.
+    // Connect to WebSocket
+    console.log('🚀 Initializing Socket.io connection...');
+    const socket = io({
+      transports: ['websocket', 'polling'],
+      reconnection: true,
+      reconnectionAttempts: 5,
+      reconnectionDelay: 1000
+    });
+    
+    socket.on('connect', () => {
+      console.log('✅ Connected to WebSocket server, ID:', socket.id);
+    });
+    
+    socket.on('connect_error', (error) => {
+      console.error('❌ Connection error:', error.message);
+    });
+    
+    socket.on('disconnect', (reason) => {
+      console.log('⚠️ Disconnected, reason:', reason);
+      if (reason === 'io server disconnect') {
+        // Server disconnected, try to reconnect
+        socket.connect();
+      }
+    });
+    
+    socket.on('reconnect', (attemptNumber) => {
+      console.log('🔄 Reconnected after', attemptNumber, 'attempts');
+    });
+    
+    // Festival Category Chart (Doughnut)
+    const categoryCtx = document.getElementById('festivalCategoryChart').getContext('2d');
+    const categoryChart = new Chart(categoryCtx, {
+      type: 'doughnut',
+      data: {
+        labels: [],
+        datasets: [{
+          data: [],
+          backgroundColor: ['#ff9933', '#138808', '#000080', '#ad1d28', '#3745c5', '#1699e1', '#ffd700']
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: {
+          legend: { display: true, position: 'bottom' }
+        }
+      }
+    });
+    
+    // Festival Timeline Chart (Bar)
+    const timelineCtx = document.getElementById('festivalTimelineChart').getContext('2d');
+    const timelineChart = new Chart(timelineCtx, {
+      type: 'bar',
+      data: {
+        labels: ['Next 7 Days', 'Next 30 Days'],
+        datasets: [{
+          label: 'Upcoming Festivals',
+          data: [0, 0],
+          backgroundColor: ['#ff9933', '#138808']
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        scales: {
+          y: { beginAtZero: true, ticks: { stepSize: 1 } }
+        }
+      }
+    });
+    
+    // Listen for festival stats
+    socket.on('festival-stats', (data) => {
+      console.log('Festival stats received:', data);
+      
+      // Update category chart
+      const labels = Object.keys(data.categoryCounts || {});
+      const values = labels.map(k => data.categoryCounts[k]);
+      categoryChart.data.labels = labels;
+      categoryChart.data.datasets[0].data = values;
+      categoryChart.update();
+      
+      // Update summary
+      document.getElementById('next7Days').textContent = data.next7Days || 0;
+      document.getElementById('next30Days').textContent = data.next30Days || 0;
+      
+      // Update timeline chart
+      timelineChart.data.datasets[0].data = [data.next7Days || 0, data.next30Days || 0];
+      timelineChart.update();
+      
+      // Update next festival
+      const nextFestivalInfo = document.getElementById('nextFestivalInfo');
+      if (data.nextFestival) {
+        const date = new Date(data.nextFestival.date).toLocaleDateString('en-US', { 
+          year: 'numeric', 
+          month: 'long', 
+          day: 'numeric' 
+        });
+        nextFestivalInfo.innerHTML = `
+          <strong>${data.nextFestival.name}</strong><br>
+          📅 ${date}<br>
+          ${data.nextFestival.location ? '📍 ' + data.nextFestival.location + '<br>' : ''}
+          ${data.nextFestival.daysLeft !== null ? '⏰ In ' + data.nextFestival.daysLeft + ' days' : ''}
+        `;
+      } else {
+        nextFestivalInfo.textContent = 'No upcoming festival';
+      }
+    });
+
+  style.
+    .analytics-section {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 15px;
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+    }
+    .analytics-section h2 {
+      color: #ad1d28;
+      margin-top: 0;
+      margin-bottom: 1.5rem;
+      text-align: center;
+    }
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 1rem;
+    }
+    .chart-card {
+      background: white;
+      border-radius: 10px;
+      padding: 1rem;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    }
+    .chart-card h3 {
+      color: #ad1d28;
+      margin-top: 0;
+      margin-bottom: 0.75rem;
+      font-size: 1.1rem;
+      border-bottom: 2px solid #ad1d28;
+      padding-bottom: 0.5rem;
+    }
+    .festival-stats {
+      color: #333;
+      font-size: 1rem;
+    }
+    .stat-item {
+      margin: 0.5rem 0;
+    }
+    .next-festival {
+      margin-top: 1rem;
+      padding: 0.75rem;
+      background: #f7f7fb;
+      border-left: 4px solid #ad1d28;
+      border-radius: 5px;
+    }
+    .next-festival h4 {
+      margin-top: 0;
+      color: #ad1d28;
+      font-size: 1rem;
+    }
+    #nextFestivalInfo {
+      line-height: 1.5;
+      font-size: 0.9rem;
+    }
+    .calendar-section h2 {
+      color: #ffd700;
+      margin-bottom: 1rem;
+    }
+
